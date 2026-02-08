@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free Invoice Generator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#2563eb;--primary-hover:#1d4ed8;--gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;--gray-300:#d1d5db;--gray-400:#9ca3af;--gray-500:#6b7280;--gray-700:#374151;--gray-900:#111827;--red:#ef4444;--green:#22c55e}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--gray-100);color:var(--gray-900);line-height:1.5}
+.container{max-width:900px;margin:0 auto;padding:20px}
+h1{font-size:1.5rem;font-weight:700;margin-bottom:4px}
+.subtitle{color:var(--gray-500);font-size:.875rem;margin-bottom:24px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:20px;padding:16px;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.toolbar label{font-size:.8rem;color:var(--gray-500);font-weight:500}
+.toolbar select,.toolbar input[type=file]{font-size:.85rem;padding:6px 10px;border:1px solid var(--gray-200);border-radius:6px;background:#fff}
+.logo-preview{width:40px;height:40px;object-fit:contain;border-radius:4px;border:1px solid var(--gray-200)}
+.btn{padding:8px 18px;border:none;border-radius:8px;font-size:.875rem;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-hover)}
+.btn-outline{background:#fff;color:var(--gray-700);border:1px solid var(--gray-200)}.btn-outline:hover{background:var(--gray-50)}
+.btn-danger{background:var(--red);color:#fff}.btn-danger:hover{opacity:.9}
+.btn-sm{padding:5px 12px;font-size:.8rem}
+.invoice{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.1);padding:40px;margin-bottom:20px}
+.invoice-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:32px;gap:20px}
+.invoice-header-right{text-align:right}
+.invoice-title{font-size:2rem;font-weight:800;color:var(--primary);letter-spacing:-1px}
+.logo-area{width:120px;height:80px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.logo-area img{max-width:120px;max-height:80px;object-fit:contain}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-bottom:32px}
+.section-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--gray-400);font-weight:600;margin-bottom:8px}
+.field{margin-bottom:10px}
+.field input,.field textarea,.field select{width:100%;padding:8px 10px;border:1px solid var(--gray-200);border-radius:6px;font-size:.9rem;font-family:inherit;transition:border .15s}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--primary)}
+.field textarea{resize:vertical;min-height:60px}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.meta-grid label{font-size:.75rem;color:var(--gray-500);display:block;margin-bottom:2px}
+table{width:100%;border-collapse:collapse;margin-bottom:24px}
+thead th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--gray-400);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--gray-200)}
+thead th:nth-child(2),thead th:nth-child(3),thead th:nth-child(4){width:100px;text-align:right}
+thead th:last-child{width:40px}
+tbody td{padding:6px 10px;border-bottom:1px solid var(--gray-100);vertical-align:middle}
+tbody td input{width:100%;padding:6px 8px;border:1px solid transparent;border-radius:4px;font-size:.9rem;font-family:inherit}
+tbody td input:hover{border-color:var(--gray-200)}
+tbody td input:focus{outline:none;border-color:var(--primary)}
+.num-input{text-align:right}
+.amount-cell{text-align:right;font-weight:600;font-size:.9rem;padding-right:10px;color:var(--gray-700)}
+.remove-row{background:none;border:none;color:var(--gray-300);cursor:pointer;font-size:1.1rem;padding:4px;border-radius:4px;transition:all .15s}
+.remove-row:hover{color:var(--red);background:var(--gray-50)}
+.add-row-wrap{margin-bottom:24px}
+.totals{display:flex;justify-content:flex-end}
+.totals-box{width:280px}
+.totals-row{display:flex;justify-content:space-between;padding:8px 0;font-size:.9rem}
+.totals-row.total{border-top:2px solid var(--gray-900);padding-top:12px;margin-top:4px;font-size:1.1rem;font-weight:700}
+.tax-input{width:60px;padding:4px 6px;border:1px solid var(--gray-200);border-radius:4px;text-align:right;font-size:.85rem}
+.notes-section{margin-top:32px;padding-top:24px;border-top:1px solid var(--gray-200)}
+.notes-section .section-label{margin-bottom:8px}
+.autosave{font-size:.75rem;color:var(--gray-400);display:flex;align-items:center;gap:4px}
+.autosave .dot{width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block}
+.footer-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-bottom:40px}
+.print-val{display:none}
+
+/* Print Styles */
+@media print{
+  body{background:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .toolbar,.footer-actions,.add-row-wrap,.remove-row,.subtitle,.autosave,h1,.no-print{display:none!important}
+  .container{padding:0;max-width:100%}
+  .invoice{box-shadow:none;border-radius:0;padding:20px 40px}
+  .field input,.field textarea,.field select{border:none!important;padding:0!important;background:transparent!important}
+  .meta-grid input{border:none!important;padding:0!important;background:transparent!important}
+  tbody td input{border:none!important;padding:2px 0!important;background:transparent!important}
+  .tax-input{border:none!important;padding:0!important;background:transparent!important}
+  .invoice-title{color:var(--primary)!important}
+  thead th{border-bottom:2px solid #000!important}
+  .totals-row.total{border-top:2px solid #000!important}
+  /* Show plain text values for print */
+  .print-val{display:inline!important}
+  .screen-only{display:none!important}
+}
+
+@media(max-width:640px){
+  .invoice{padding:20px}
+  .two-col{grid-template-columns:1fr}
+  .invoice-header{flex-direction:column}
+  .invoice-header-right{text-align:left}
+  .meta-grid{grid-template-columns:1fr}
+  .totals-box{width:100%}
+  thead th:nth-child(2),thead th:nth-child(3),thead th:nth-child(4){width:70px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Invoice Generator</h1>
+  <p class="subtitle">Free. No signup. No watermarks. Just invoices.</p>
+
+  <div class="toolbar">
+    <div>
+      <label>Currency</label><br>
+      <select id="currency" onchange="updateCurrency()">
+        <option value="$" data-code="USD">$ USD</option>
+        <option value="€" data-code="EUR">€ EUR</option>
+        <option value="£" data-code="GBP">£ GBP</option>
+        <option value="R" data-code="ZAR">R ZAR</option>
+        <option value="¥" data-code="JPY">¥ JPY</option>
+        <option value="A$" data-code="AUD">A$ AUD</option>
+        <option value="C$" data-code="CAD">C$ CAD</option>
+        <option value="₹" data-code="INR">₹ INR</option>
+        <option value="CHF" data-code="CHF">CHF</option>
+      </select>
+    </div>
+    <div>
+      <label>Logo</label><br>
+      <input type="file" id="logoUpload" accept="image/*" onchange="handleLogo(event)">
+    </div>
+    <div id="logoPreviewWrap" style="display:none">
+      <img id="logoPreviewImg" class="logo-preview">
+      <button class="btn btn-sm btn-outline" onclick="removeLogo()" style="margin-left:4px">×</button>
+    </div>
+    <div style="flex:1"></div>
+    <div class="autosave"><span class="dot"></span> Auto-saved</div>
+  </div>
+
+  <div class="invoice" id="invoiceArea">
+    <div class="invoice-header">
+      <div>
+        <div class="logo-area" id="logoArea"></div>
+        <div class="section-label">From</div>
+        <div class="field"><input type="text" id="bizName" placeholder="Your Business Name" style="font-size:1.1rem;font-weight:700"></div>
+        <div class="field"><input type="text" id="bizAddress" placeholder="Address"></div>
+        <div class="field"><input type="text" id="bizEmail" placeholder="Email"></div>
+        <div class="field"><input type="text" id="bizPhone" placeholder="Phone"></div>
+      </div>
+      <div class="invoice-header-right">
+        <div class="invoice-title">INVOICE</div>
+        <div class="meta-grid" style="margin-top:12px">
+          <div><label>Invoice #</label><input type="text" id="invNumber"></div>
+          <div><label>Date</label><input type="date" id="invDate"></div>
+          <div><label>Due Date</label><input type="date" id="invDue"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="section-label">Bill To</div>
+        <div class="field"><input type="text" id="clientName" placeholder="Client Name" style="font-weight:600"></div>
+        <div class="field"><input type="text" id="clientAddress" placeholder="Client Address"></div>
+        <div class="field"><input type="text" id="clientEmail" placeholder="Client Email"></div>
+      </div>
+      <div></div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Description</th>
+          <th>Qty</th>
+          <th>Rate</th>
+          <th>Amount</th>
+          <th class="no-print"></th>
+        </tr>
+      </thead>
+      <tbody id="lineItems"></tbody>
+    </table>
+
+    <div class="add-row-wrap">
+      <button class="btn btn-sm btn-outline" onclick="addRow()">+ Add Line Item</button>
+    </div>
+
+    <div class="totals">
+      <div class="totals-box">
+        <div class="totals-row"><span>Subtotal</span><span id="subtotal">0.00</span></div>
+        <div class="totals-row"><span>Tax <input type="number" class="tax-input" id="taxRate" value="0" min="0" max="100" step="0.5" oninput="calculate()">%</span><span id="taxAmount">0.00</span></div>
+        <div class="totals-row total"><span>Total</span><span id="totalAmount">0.00</span></div>
+      </div>
+    </div>
+
+    <div class="notes-section">
+      <div class="section-label">Notes / Terms</div>
+      <div class="field"><textarea id="notes" placeholder="Payment terms, bank details, thank you message..."></textarea></div>
+    </div>
+  </div>
+
+  <div class="footer-actions">
+    <button class="btn btn-outline" onclick="clearInvoice()">Clear All</button>
+    <button class="btn btn-primary" onclick="printInvoice()">Download PDF</button>
+  </div>
+</div>
+
+<script>
+let currencySymbol = '$';
+let logoDataUrl = null;
+let saveTimeout = null;
+
+const fields = ['bizName','bizAddress','bizEmail','bizPhone','clientName','clientAddress','clientEmail','invNumber','invDate','invDue','notes','taxRate'];
+
+function init() {
+  loadDraft();
+  if (!document.getElementById('invNumber').value) {
+    document.getElementById('invNumber').value = 'INV-' + String(Date.now()).slice(-6);
+  }
+  if (!document.getElementById('invDate').value) {
+    document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
+  }
+  if (!document.getElementById('invDue').value) {
+    const due = new Date(); due.setDate(due.getDate() + 30);
+    document.getElementById('invDue').value = due.toISOString().split('T')[0];
+  }
+  if (document.getElementById('lineItems').children.length === 0) {
+    addRow(); addRow(); addRow();
+  }
+  document.addEventListener('input', () => { scheduleSave(); calculate(); });
+}
+
+function addRow() {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="text" placeholder="Item description"></td>
+    <td><input type="number" class="num-input" placeholder="0" min="0" step="1"></td>
+    <td><input type="number" class="num-input" placeholder="0.00" min="0" step="0.01"></td>
+    <td class="amount-cell"><span class="row-amount">0.00</span></td>
+    <td class="no-print"><button class="remove-row" onclick="removeRow(this)" title="Remove">×</button></td>`;
+  document.getElementById('lineItems').appendChild(tr);
+  calculate();
+}
+
+function removeRow(btn) {
+  const tbody = document.getElementById('lineItems');
+  if (tbody.children.length > 1) { btn.closest('tr').remove(); calculate(); scheduleSave(); }
+}
+
+function calculate() {
+  let subtotal = 0;
+  document.querySelectorAll('#lineItems tr').forEach(tr => {
+    const inputs = tr.querySelectorAll('input[type=number]');
+    const qty = parseFloat(inputs[0]?.value) || 0;
+    const rate = parseFloat(inputs[1]?.value) || 0;
+    const amount = qty * rate;
+    subtotal += amount;
+    tr.querySelector('.row-amount').textContent = fmt(amount);
+  });
+  const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+  const tax = subtotal * taxRate / 100;
+  document.getElementById('subtotal').textContent = currencySymbol + fmt(subtotal);
+  document.getElementById('taxAmount').textContent = currencySymbol + fmt(tax);
+  document.getElementById('totalAmount').textContent = currencySymbol + fmt(subtotal + tax);
+}
+
+function fmt(n) { return n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+function updateCurrency() {
+  currencySymbol = document.getElementById('currency').value;
+  calculate();
+  scheduleSave();
+}
+
+function handleLogo(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    logoDataUrl = ev.target.result;
+    showLogo();
+    scheduleSave();
+  };
+  reader.readAsDataURL(file);
+}
+
+function showLogo() {
+  if (!logoDataUrl) return;
+  document.getElementById('logoArea').innerHTML = `<img src="${logoDataUrl}" alt="Logo">`;
+  document.getElementById('logoPreviewImg').src = logoDataUrl;
+  document.getElementById('logoPreviewWrap').style.display = 'flex';
+}
+
+function removeLogo() {
+  logoDataUrl = null;
+  document.getElementById('logoArea').innerHTML = '';
+  document.getElementById('logoPreviewWrap').style.display = 'none';
+  document.getElementById('logoUpload').value = '';
+  scheduleSave();
+}
+
+function printInvoice() { window.print(); }
+
+function clearInvoice() {
+  if (!confirm('Clear all fields? This cannot be undone.')) return;
+  localStorage.removeItem('invoiceDraft');
+  fields.forEach(id => { const el = document.getElementById(id); el.value = ''; });
+  document.getElementById('lineItems').innerHTML = '';
+  removeLogo();
+  document.getElementById('invNumber').value = 'INV-' + String(Date.now()).slice(-6);
+  document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
+  const due = new Date(); due.setDate(due.getDate() + 30);
+  document.getElementById('invDue').value = due.toISOString().split('T')[0];
+  addRow(); addRow(); addRow();
+  calculate();
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(saveDraft, 500);
+}
+
+function saveDraft() {
+  const data = {};
+  fields.forEach(id => data[id] = document.getElementById(id).value);
+  data.currency = document.getElementById('currency').value;
+  data.logo = logoDataUrl;
+  data.rows = [];
+  document.querySelectorAll('#lineItems tr').forEach(tr => {
+    const inputs = tr.querySelectorAll('input');
+    data.rows.push({ desc: inputs[0].value, qty: inputs[1].value, rate: inputs[2].value });
+  });
+  localStorage.setItem('invoiceDraft', JSON.stringify(data));
+}
+
+function loadDraft() {
+  const raw = localStorage.getItem('invoiceDraft');
+  if (!raw) return;
+  try {
+    const data = JSON.parse(raw);
+    fields.forEach(id => { if (data[id]) document.getElementById(id).value = data[id]; });
+    if (data.currency) {
+      document.getElementById('currency').value = data.currency;
+      currencySymbol = data.currency;
+    }
+    if (data.logo) { logoDataUrl = data.logo; showLogo(); }
+    if (data.rows && data.rows.length) {
+      data.rows.forEach(r => {
+        addRow();
+        const tr = document.getElementById('lineItems').lastElementChild;
+        const inputs = tr.querySelectorAll('input');
+        inputs[0].value = r.desc || '';
+        inputs[1].value = r.qty || '';
+        inputs[2].value = r.rate || '';
+      });
+    }
+    calculate();
+  } catch(e) {}
+}
+
+init();
+</script>
+</body>
+</html>
